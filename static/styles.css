@@ -151,6 +151,76 @@ button:hover,
   color: var(--muted);
 }
 
+.historyPanel {
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.historyHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+  gap: 14px;
+  align-items: end;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.historyHead p,
+.historyDate span,
+.historyItem span {
+  color: var(--muted);
+}
+
+.historyList {
+  display: grid;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.historyDay {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.historyDay:last-child {
+  border-bottom: 0;
+}
+
+.historyDate {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 16px;
+  border-right: 1px solid var(--line);
+}
+
+.historyItems {
+  display: grid;
+}
+
+.historyItem {
+  display: grid;
+  gap: 4px;
+  min-height: auto;
+  padding: 12px 14px;
+  border-width: 0 0 1px 0;
+  border-radius: 0;
+  text-align: left;
+}
+
+.historyItems .historyItem:last-child {
+  border-bottom: 0;
+}
+
+.historyEmpty {
+  padding: 18px;
+  color: var(--muted);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
@@ -282,9 +352,16 @@ button:hover,
 
 @media (max-width: 860px) {
   .controls,
+  .historyHead,
+  .historyDay,
   .layout,
   .stats {
     grid-template-columns: 1fr;
+  }
+
+  .historyDate {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
   .listPanel {

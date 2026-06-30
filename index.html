@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="static/icons/app-icon-192.png" />
     <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="static/styles.css?v=20260629-2" />
+    <link rel="stylesheet" href="static/styles.css?v=20260630-1" />
   </head>
   <body>
     <header class="topbar">
@@ -51,6 +51,20 @@
 
       <section class="stats" id="stats"></section>
 
+      <section class="historyPanel" aria-label="Günlük geçmiş">
+        <div class="historyHead">
+          <div>
+            <h2>Günlük Geçmiş</h2>
+            <p>Shadowing yaptığın dersler güne göre burada görünür.</p>
+          </div>
+          <label>
+            Gün
+            <select id="historyDateFilter"></select>
+          </label>
+        </div>
+        <div id="historyList" class="historyList"></div>
+      </section>
+
       <section class="layout">
         <aside class="listPanel">
           <div class="listHead">
@@ -68,6 +82,6 @@
       </section>
     </main>
 
-    <script src="static/app.js?v=20260629-2"></script>
+    <script src="static/app.js?v=20260630-1"></script>
   </body>
 </html>

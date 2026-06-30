@@ -12,6 +12,8 @@ const els = {
   searchInput: document.getElementById("searchInput"),
   clearSearch: document.getElementById("clearSearch"),
   stats: document.getElementById("stats"),
+  historyDateFilter: document.getElementById("historyDateFilter"),
+  historyList: document.getElementById("historyList"),
   resultCount: document.getElementById("resultCount"),
   lessonList: document.getElementById("lessonList"),
   detail: document.getElementById("detail"),
@@ -42,6 +44,7 @@ function setupFilters() {
   for (const el of [els.categoryFilter, els.statusFilter, els.searchInput]) {
     el.addEventListener("input", render);
   }
+  els.historyDateFilter.addEventListener("input", render);
   els.clearSearch.addEventListener("click", () => {
     els.searchInput.value = "";
     render();
@@ -115,6 +118,7 @@ function normalizeSearchText(value) {
 function render() {
   const items = filteredItems();
   renderStats(items);
+  renderHistory();
   renderList(items);
   const selected = items.find((item) => item.id === state.selectedId) || items[0];
   if (selected) {
@@ -128,7 +132,7 @@ function render() {
 function renderStats(items) {
   const total = state.catalog.items.length;
   const doneCount = state.catalog.items.filter((item) => state.done[item.id]).length;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
   const todayCount = Object.values(state.done).filter((entry) => entry?.date === today).length;
   els.stats.innerHTML = [
     stat("Toplam", total),
@@ -140,6 +144,96 @@ function renderStats(items) {
 
 function stat(label, value) {
   return `<div><strong>${value}</strong><span>${label}</span></div>`;
+}
+
+function renderHistory() {
+  const rows = doneRows();
+  const dates = [...new Set(rows.map((row) => row.date))].sort((a, b) => b.localeCompare(a));
+  const previous = els.historyDateFilter.value || "all";
+  els.historyDateFilter.innerHTML = [
+    `<option value="all">Tüm günler (${rows.length})</option>`,
+    ...dates.map((date) => {
+      const count = rows.filter((row) => row.date === date).length;
+      return `<option value="${date}">${escapeHtml(formatDate(date))} (${count})</option>`;
+    }),
+  ].join("");
+  els.historyDateFilter.value = [...els.historyDateFilter.options].some((option) => option.value === previous)
+    ? previous
+    : "all";
+
+  const selectedDate = els.historyDateFilter.value;
+  const visibleRows = rows.filter((row) => selectedDate === "all" || row.date === selectedDate);
+  if (!visibleRows.length) {
+    els.historyList.innerHTML = `<div class="historyEmpty">Henüz shadowing kaydı yok.</div>`;
+    return;
+  }
+
+  const grouped = groupByDate(visibleRows);
+  els.historyList.innerHTML = Object.entries(grouped).map(([date, dateRows]) => `
+    <section class="historyDay">
+      <div class="historyDate">
+        <strong>${escapeHtml(formatDate(date))}</strong>
+        <span>${dateRows.length} ders</span>
+      </div>
+      <div class="historyItems">
+        ${dateRows.map((row) => `
+          <button class="historyItem" type="button" data-id="${row.item.id}">
+            <strong>${escapeHtml(row.item.title)}</strong>
+            <span>${escapeHtml(row.item.source_name)} · ${escapeHtml(row.item.category_name || row.item.source_name)}</span>
+          </button>
+        `).join("")}
+      </div>
+    </section>
+  `).join("");
+  els.historyList.querySelectorAll("[data-id]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.selectedId = button.dataset.id;
+      const item = state.catalog.items.find((entry) => entry.id === state.selectedId);
+      if (item) renderDetail(item);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+}
+
+function doneRows() {
+  return Object.entries(state.done)
+    .map(([id, entry]) => {
+      const item = state.catalog.items.find((catalogItem) => catalogItem.id === id);
+      if (!item || !entry?.date) return null;
+      return {
+        item,
+        date: entry.date,
+        at: entry.at || `${entry.date}T00:00:00`,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+function groupByDate(rows) {
+  return rows.reduce((groups, row) => {
+    groups[row.date] ||= [];
+    groups[row.date].push(row);
+    return groups;
+  }, {});
+}
+
+function formatDate(dateKey) {
+  const [year, month, day] = String(dateKey).split("-").map(Number);
+  if (!year || !month || !day) return dateKey;
+  return new Date(year, month - 1, day).toLocaleDateString("tr-TR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    weekday: "short",
+  });
+}
+
+function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function renderList(items) {
@@ -188,7 +282,7 @@ function toggleDone(id) {
   if (state.done[id]) {
     delete state.done[id];
   } else {
-    state.done[id] = { date: new Date().toISOString().slice(0, 10), at: new Date().toISOString() };
+    state.done[id] = { date: localDateKey(), at: new Date().toISOString() };
   }
   localStorage.setItem("sourceTranscripts.done", JSON.stringify(state.done));
   render();
